@@ -1,0 +1,385 @@
+@baseUrl = http://localhost:3000
+@invalidId = invalid-object-id
+@missingId = 000000000000000000000000
+
+### 1. Create film (201)
+# @name createFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Dune: Part Two",
+  "durationMinutes": 166,
+  "releaseYear": 2024
+}
+
+###
+@filmId = {{createFilm.response.body.id}}
+
+### Create second film for delete test (201)
+# @name createTempFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Temporary Film",
+  "durationMinutes": 95,
+  "releaseYear": 2025
+}
+
+###
+@tempFilmId = {{createTempFilm.response.body.id}}
+
+### Error 400: POST /films missing required field
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Incomplete Film",
+  "durationMinutes": 120
+}
+
+### Error 400: POST /films invalid field type
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Bad Types Film",
+  "durationMinutes": "not-a-number",
+  "releaseYear": 2024
+}
+
+### 2. Get all films (200)
+GET {{baseUrl}}/films
+
+### 3. Get film by id (200)
+GET {{baseUrl}}/films/{{filmId}}
+
+### Error 400: GET /films/:id invalid ObjectId
+GET {{baseUrl}}/films/{{invalidId}}
+
+### Error 404: GET /films/:id not found
+GET {{baseUrl}}/films/{{missingId}}
+
+### 4. Update film (200)
+PATCH {{baseUrl}}/films/{{filmId}}
+Content-Type: application/json
+
+{
+  "durationMinutes": 167
+}
+
+### Error 400: PATCH /films/:id invalid ObjectId
+PATCH {{baseUrl}}/films/{{invalidId}}
+Content-Type: application/json
+
+{
+  "title": "Updated"
+}
+
+### Error 400: PATCH /films/:id invalid field type
+PATCH {{baseUrl}}/films/{{filmId}}
+Content-Type: application/json
+
+{
+  "releaseYear": "twenty-twenty-four"
+}
+
+### Error 404: PATCH /films/:id not found
+PATCH {{baseUrl}}/films/{{missingId}}
+Content-Type: application/json
+
+{
+  "title": "Ghost Film"
+}
+
+### 5. Create hall (201)
+# @name createHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "IMAX Hall",
+  "rows": 3,
+  "seatsPerRow": 5
+}
+
+###
+@hallId = {{createHall.response.body.id}}
+
+### Create second hall for delete test (201)
+# @name createTempHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Temp Hall",
+  "rows": 2,
+  "seatsPerRow": 4
+}
+
+###
+@tempHallId = {{createTempHall.response.body.id}}
+
+### Error 400: POST /halls missing field / invalid non-positive number
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Invalid Hall",
+  "rows": 0,
+  "seatsPerRow": 5
+}
+
+### Error 409: POST /halls duplicate name
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "IMAX Hall",
+  "rows": 4,
+  "seatsPerRow": 6
+}
+
+### 6. Get all halls (200)
+GET {{baseUrl}}/halls
+
+### 7. Get hall by id with computed seats (200)
+GET {{baseUrl}}/halls/{{hallId}}
+
+### Error 400: GET /halls/:id invalid ObjectId
+GET {{baseUrl}}/halls/{{invalidId}}
+
+### Error 404: GET /halls/:id not found
+GET {{baseUrl}}/halls/{{missingId}}
+
+### 8. Create showing (201)
+# @name createShowing
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2027-07-15T18:30:00.000Z",
+  "price": 12500
+}
+
+###
+@showingId = {{createShowing.response.body.id}}
+
+### Error 400: POST /showings invalid ObjectId format
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{invalidId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2027-07-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### Error 400: POST /showings nonexistent filmId
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{missingId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2027-07-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### Error 400: POST /showings nonexistent hallId
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{missingId}}",
+  "startsAt": "2027-07-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### Error 400: POST /showings invalid startsAt format
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "not-a-date",
+  "price": 12500
+}
+
+### Error 400: POST /showings startsAt in the past
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2020-01-01T10:00:00.000Z",
+  "price": 12500
+}
+
+### Error 400: POST /showings price not positive integer
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2027-07-15T18:30:00.000Z",
+  "price": 125.5
+}
+
+### 9. Get showings with filters, sorting, and pagination (200)
+GET {{baseUrl}}/showings?filmId={{filmId}}&date=2027-07-15&page=1&limit=10&sort=asc
+
+### Error 400: GET /showings invalid page
+GET {{baseUrl}}/showings?page=0
+
+### Error 400: GET /showings limit out of range
+GET {{baseUrl}}/showings?limit=101
+
+### Error 400: GET /showings invalid date format
+GET {{baseUrl}}/showings?date=2027-99-99
+
+### Error 400: GET /showings invalid sort
+GET {{baseUrl}}/showings?sort=random
+
+### Error 400: GET /showings invalid filmId ObjectId
+GET {{baseUrl}}/showings?filmId={{invalidId}}
+
+### 10. Get showing by id (200)
+GET {{baseUrl}}/showings/{{showingId}}
+
+### Error 400: GET /showings/:id invalid ObjectId
+GET {{baseUrl}}/showings/{{invalidId}}
+
+### Error 404: GET /showings/:id not found
+GET {{baseUrl}}/showings/{{missingId}}
+
+### 11. Get showing seats (200)
+GET {{baseUrl}}/showings/{{showingId}}/seats
+
+### Error 400: GET /showings/:id/seats invalid ObjectId
+GET {{baseUrl}}/showings/{{invalidId}}/seats
+
+### Error 404: GET /showings/:id/seats not found
+GET {{baseUrl}}/showings/{{missingId}}/seats
+
+### 12. Create booking (201)
+# @name createBooking
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+###
+@bookingId = {{createBooking.response.body.id}}
+
+### Error 400: POST /showings/:id/bookings invalid ObjectId
+POST {{baseUrl}}/showings/{{invalidId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1, "seat": 3 }]
+}
+
+### Error 404: POST /showings/:id/bookings showing not found
+POST {{baseUrl}}/showings/{{missingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1, "seat": 3 }]
+}
+
+### Error 400: POST /showings/:id/bookings empty seats array
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": []
+}
+
+### Error 400: POST /showings/:id/bookings duplicate seat in request
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 2, "seat": 1 },
+    { "row": 2, "seat": 1 }
+  ]
+}
+
+### Error 400: POST /showings/:id/bookings seat outside hall bounds
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 99, "seat": 1 }]
+}
+
+### Error 409: POST /showings/:id/bookings seat already booked
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 2 },
+    { "row": 1, "seat": 3 }
+  ]
+}
+
+### 13. Get showing bookings (200)
+GET {{baseUrl}}/showings/{{showingId}}/bookings
+
+### Error 400: GET /showings/:id/bookings invalid ObjectId
+GET {{baseUrl}}/showings/{{invalidId}}/bookings
+
+### Error 404: GET /showings/:id/bookings showing not found
+GET {{baseUrl}}/showings/{{missingId}}/bookings
+
+### 14. Get all bookings (200)
+GET {{baseUrl}}/bookings
+
+### 15. Error 409: DELETE /films/:id when film has showings
+DELETE {{baseUrl}}/films/{{filmId}}
+
+### Error 400: DELETE /films/:id invalid ObjectId
+DELETE {{baseUrl}}/films/{{invalidId}}
+
+### Error 404: DELETE /films/:id not found
+DELETE {{baseUrl}}/films/{{missingId}}
+
+### 16. Error 409: DELETE /halls/:id when hall has showings
+DELETE {{baseUrl}}/halls/{{hallId}}
+
+### Error 400: DELETE /halls/:id invalid ObjectId
+DELETE {{baseUrl}}/halls/{{invalidId}}
+
+### Error 404: DELETE /halls/:id not found
+DELETE {{baseUrl}}/halls/{{missingId}}
+
+### 17. Delete booking (204)
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+
+### Error 400: DELETE /bookings/:id invalid ObjectId
+DELETE {{baseUrl}}/bookings/{{invalidId}}
+
+### Error 404: DELETE /bookings/:id not found (already deleted)
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+
+### 18. Delete temporary film without showings (204)
+DELETE {{baseUrl}}/films/{{tempFilmId}}
+
+### 19. Delete temporary hall without showings (204)
+DELETE {{baseUrl}}/halls/{{tempHallId}}
